@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waypoint — Trip Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== Header: Boarding pass ===== -->
+  <header class="pass">
+    <div class="pass__main">
+      <div class="pass__brand">
+        <span class="pass__mark">✈</span>
+        <span class="pass__name">WAYPOINT</span>
+      </div>
+      <div class="pass__field">
+        <label>Trip</label>
+        <input type="text" id="tripName" placeholder="Untitled Journey" maxlength="40">
+      </div>
+      <div class="pass__field">
+        <label>Destination</label>
+        <input type="text" id="tripDestination" placeholder="Where to?">
+      </div>
+      <div class="pass__field pass__field--dates">
+        <label>Depart</label>
+        <input type="date" id="tripStart">
+      </div>
+      <div class="pass__field pass__field--dates">
+        <label>Return</label>
+        <input type="date" id="tripEnd">
+      </div>
+    </div>
+    <div class="pass__stub">
+      <div class="pass__stub-row">
+        <span class="pass__stub-label">Days</span>
+        <span class="pass__stub-value" id="tripDays">—</span>
+      </div>
+      <div class="pass__stub-row">
+        <span class="pass__stub-label">Status</span>
+        <span class="pass__stub-value" id="tripStatus">Planning</span>
+      </div>
+      <div class="pass__barcode" aria-hidden="true"></div>
+    </div>
+  </header>
+
+  <!-- ===== Tab navigation: ticket stubs ===== -->
+  <nav class="tabs" id="tabNav">
+    <button class="tab active" data-tab="itinerary"><span class="tab__num">01</span>Itinerary</button>
+    <button class="tab" data-tab="budget"><span class="tab__num">02</span>Budget</button>
+    <button class="tab" data-tab="expenses"><span class="tab__num">03</span>Expenses</button>
+    <button class="tab" data-tab="weather"><span class="tab__num">04</span>Weather</button>
+    <button class="tab" data-tab="map"><span class="tab__num">05</span>Map</button>
+    <button class="tab" data-tab="packing"><span class="tab__num">06</span>Packing</button>
+  </nav>
+
+  <main class="panels">
+
+    <!-- ===== ITINERARY ===== -->
+    <section class="panel active" id="panel-itinerary">
+      <div class="panel__head">
+        <h2>Itinerary</h2>
+        <p>Lay out each day, stop by stop.</p>
+      </div>
+      <div class="itinerary__add">
+        <input type="date" id="dayDate">
+        <input type="text" id="dayTitle" placeholder="Day theme, e.g. Old Town &amp; harbor">
+        <button class="btn btn--primary" id="addDayBtn">+ Add day</button>
+      </div>
+      <div id="itineraryList" class="day-list"></div>
+    </section>
+
+    <!-- ===== BUDGET ===== -->
+    <section class="panel" id="panel-budget">
+      <div class="panel__head">
+        <h2>Budget Calculator</h2>
+        <p>Plan what you expect to spend, by category.</p>
+      </div>
+      <div class="budget__grid">
+        <div class="budget__form">
+          <div class="field">
+            <label>Total trip budget</label>
+            <input type="number" id="totalBudget" min="0" step="1" placeholder="0">
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <input type="text" id="budgetCategory" placeholder="e.g. Lodging">
+          </div>
+          <div class="field">
+            <label>Planned amount</label>
+            <input type="number" id="budgetAmount" min="0" step="1" placeholder="0">
+          </div>
+          <button class="btn btn--primary" id="addBudgetBtn">+ Add category</button>
+        </div>
+        <div class="budget__summary">
+          <div class="stamp" id="budgetStamp">
+            <div class="stamp__label">Allocated</div>
+            <div class="stamp__value" id="budgetAllocated">$0</div>
+            <div class="stamp__label">of budget</div>
+            <div class="stamp__value stamp__value--small" id="budgetTotalLabel">$0</div>
+          </div>
+          <div class="meter">
+            <div class="meter__bar" id="budgetMeterBar"></div>
+          </div>
+          <div class="meter__caption" id="budgetMeterCaption">0% allocated</div>
+        </div>
+      </div>
+      <div id="budgetList" class="category-list"></div>
+    </section>
+
+    <!-- ===== EXPENSES ===== -->
+    <section class="panel" id="panel-expenses">
+      <div class="panel__head">
+        <h2>Expense Tracking</h2>
+        <p>Log what you've actually spent, as you go.</p>
+      </div>
+      <div class="expenses__add">
+        <input type="date" id="expenseDate">
+        <input type="text" id="expenseDesc" placeholder="Description">
+        <select id="expenseCategory"><option value="">Category…</option></select>
+        <input type="number" id="expenseAmount" min="0" step="0.01" placeholder="Amount">
+        <button class="btn btn--primary" id="addExpenseBtn">+ Log expense</button>
+      </div>
+      <div class="expenses__totals" id="expenseTotals"></div>
+      <table class="expense-table">
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th></th></tr></thead>
+        <tbody id="expenseList"></tbody>
+      </table>
+    </section>
+
+    <!-- ===== WEATHER ===== -->
+    <section class="panel" id="panel-weather">
+      <div class="panel__head">
+        <h2>Weather</h2>
+        <p>Live forecast for your destination.</p>
+      </div>
+      <div class="weather__search">
+        <input type="text" id="weatherCity" placeholder="City name, e.g. Lisbon">
+        <button class="btn btn--primary" id="weatherSearchBtn">Check forecast</button>
+        <button class="btn btn--ghost" id="weatherUseDestBtn">Use trip destination</button>
+      </div>
+      <div id="weatherStatus" class="weather__status"></div>
+      <div id="weatherNow" class="weather__now"></div>
+      <div id="weatherForecast" class="weather__forecast"></div>
+    </section>
+
+    <!-- ===== MAP ===== -->
+    <section class="panel" id="panel-map">
+      <div class="panel__head">
+        <h2>Map</h2>
+        <p>Search a place and pin it to your trip.</p>
+      </div>
+      <div class="map__search">
+        <input type="text" id="mapQuery" placeholder="Search a place, address, or landmark">
+        <button class="btn btn--primary" id="mapSearchBtn">Search</button>
+      </div>
+      <div id="map" class="map__canvas"></div>
+      <div id="mapPins" class="map__pins"></div>
+    </section>
+
+    <!-- ===== PACKING ===== -->
+    <section class="panel" id="panel-packing">
+      <div class="panel__head">
+        <h2>Packing Checklist</h2>
+        <p>Tick items off as they go in the bag.</p>
+      </div>
+      <div class="packing__toolbar">
+        <input type="text" id="packItem" placeholder="Add an item…">
+        <select id="packCategory">
+          <option>Essentials</option>
+          <option>Clothing</option>
+          <option>Toiletries</option>
+          <option>Electronics</option>
+          <option>Documents</option>
+          <option>Other</option>
+        </select>
+        <button class="btn btn--primary" id="addPackBtn">+ Add</button>
+        <button class="btn btn--ghost" id="presetPackBtn">Load starter list</button>
+      </div>
+      <div class="packing__progress">
+        <div class="meter"><div class="meter__bar" id="packMeterBar"></div></div>
+        <span id="packMeterCaption">0 of 0 packed</span>
+      </div>
+      <div id="packList" class="pack-groups"></div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>Everything here is saved to this browser only.</span>
+    <button class="btn btn--danger-ghost" id="resetAllBtn">Clear trip data</button>
+  </footer>
+
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
